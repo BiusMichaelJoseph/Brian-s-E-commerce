@@ -13,7 +13,7 @@
             "onAutoForward": "openPreview"
         }
     },
-    "postCreateCommand": "bash .devcontainer/setup.sh",
+    "postCreateCommand": "chmod +x .devcontainer/setup.sh && bash .devcontainer/setup.sh",
     "postStartCommand": "service apache2 start && service mysql start",
     "customizations": {
         "vscode": {
