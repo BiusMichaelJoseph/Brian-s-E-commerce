@@ -1,119 +1,64 @@
 #!/bin/bash
 
 echo "🚀 Setting up WordPress E-Commerce Development Environment..."
-echo "=============================================================="
 
-# Update system
-echo "📦 Updating system packages..."
-apt-get update
-apt-get upgrade -y
-
-# Install dependencies
-echo "📥 Installing dependencies..."
-apt-get install -y \
-    apache2 \
-    mysql-server \
-    php \
-    libapache2-mod-php \
-    php-mysql \
-    php-curl \
-    php-gd \
-    php-mbstring \
-    php-xml \
-    php-xmlrpc \
-    php-zip \
-    php-json \
-    php-intl \
+# Update and install packages
+sudo apt-get update
+sudo apt-get install -y \
+    software-properties-common \
     curl \
     wget \
-    unzip \
-    git
+    git \
+    unzip
+
+# Add PHP repository and install PHP
+sudo add-apt-repository -y ppa:ondrej/php
+sudo apt-get update
+sudo apt-get install -y \
+    php8.2 \
+    php8.2-cli \
+    php8.2-mysql \
+    php8.2-curl \
+    php8.2-gd \
+    php8.2-mbstring \
+    php8.2-xml \
+    php8.2-zip \
+    php8.2-json
+
+# Install Apache and MySQL
+sudo apt-get install -y \
+    apache2 \
+    mysql-server
 
 # Start services
-echo "🔧 Starting MySQL and Apache..."
-service mysql start
-service apache2 start
+sudo service mysql start
+sudo service apache2 start
 
 # Install WP-CLI
-echo "📥 Installing WP-CLI..."
 curl -O https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli.phar
-chmod +x wp-cli.phar
-mv wp-cli.phar /usr/local/bin/wp
-echo "✅ WP-CLI installed"
+sudo chmod +x wp-cli.phar
+sudo mv wp-cli.phar /usr/local/bin/wp
 
-# Verify WP-CLI
-if ! command -v wp &> /dev/null; then
-    echo "❌ WP-CLI installation failed - using PHP method"
-    alias wp="php wp-cli.phar"
-fi
-
-# Setup MySQL
-echo "🗄️ Setting up MySQL database..."
-mysql -e "CREATE DATABASE IF NOT EXISTS wordpress;"
-mysql -e "CREATE USER IF NOT EXISTS 'wpuser'@'localhost' IDENTIFIED BY 'wppass';"
-mysql -e "GRANT ALL PRIVILEGES ON wordpress.* TO 'wpuser'@'localhost';"
-mysql -e "FLUSH PRIVILEGES;"
-echo "✅ MySQL database configured"
-
-# Download WordPress
-echo "📥 Downloading WordPress..."
-wp core download --allow-root
-echo "✅ WordPress downloaded"
-
-# Create wp-config.php
-echo "⚙️ Creating WordPress configuration..."
-wp config create \
-    --dbname=wordpress \
-    --dbuser=wpuser \
-    --dbpass=wppass \
-    --dbhost=127.0.0.1 \
-    --allow-root \
-    --extra-php <<PHP
-define('WP_DEBUG', true);
-define('WP_DEBUG_LOG', true);
-define('WP_DEBUG_DISPLAY', false);
-define('WP_ENVIRONMENT_TYPE', 'development');
-define('FS_METHOD', 'direct');
-PHP
-echo "✅ WordPress configuration created"
-
-# Install WordPress
-echo "🔧 Installing WordPress..."
-CODESPACE_URL="https://\${CODESPACE_NAME}-8080.preview.app.github.dev"
-wp core install \
-    --url="\$CODESPACE_URL" \
-    --title="Client E-Commerce Store" \
-    --admin_user="admin" \
-    --admin_password="admin" \
-    --admin_email="admin@example.com" \
-    --skip-email \
-    --allow-root
-echo "✅ WordPress installed"
+# Setup MySQL database
+sudo mysql -e "CREATE DATABASE IF NOT EXISTS wordpress;" || true
+sudo mysql -e "CREATE USER IF NOT EXISTS 'wpuser'@'localhost' IDENTIFIED BY 'wppass';" || true
+sudo mysql -e "GRANT ALL PRIVILEGES ON wordpress.* TO 'wpuser'@'localhost';" || true
+sudo mysql -e "FLUSH PRIVILEGES;" || true
 
 # Configure Apache
-echo "🌐 Configuring Apache..."
-cat > /etc/apache2/sites-available/000-default.conf << 'EOF'
+sudo cat > /etc/apache2/sites-available/000-default.conf << 'EOF'
 <VirtualHost *:80>
-    DocumentRoot /workspaces/client-ecommerce-website
-    <Directory /workspaces/client-ecommerce-website>
-        Options Indexes FollowSymLinks MultiViews
+    DocumentRoot /workspaces/Brian-s-E-commerce
+    <Directory /workspaces/Brian-s-E-commerce>
+        Options Indexes FollowSymLinks
         AllowOverride All
         Require all granted
     </Directory>
-    ErrorLog \${APACHE_LOG_DIR}/error.log
-    CustomLog \${APACHE_LOG_DIR}/access.log combined
 </VirtualHost>
 EOF
 
-# Enable modules and restart
-a2enmod rewrite
-service apache2 restart
+sudo a2enmod rewrite
+sudo service apache2 restart
 
-echo "=============================================================="
-echo "🎉 SETUP COMPLETE!"
-echo "=============================================================="
-echo "🌐 Website: https://\${CODESPACE_NAME}-8080.preview.app.github.dev"
-echo "🔧 Admin: https://\${CODESPACE_NAME}-8080.preview.app.github.dev/wp-admin"
-echo "👤 Username: admin"
-echo "🔐 Password: admin"
-echo "=============================================================="
+echo "✅ Environment setup complete!"
+echo "PHP version: $(php --version | head -1)"
